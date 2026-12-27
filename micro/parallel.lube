@@ -1,0 +1,15 @@
+fn work(n: Number): Number {
+  mut total = 0
+  mut i = 0
+  while i < 400000 {
+    total += (i * n) % 7
+    i += 1
+  }
+  return total
+}
+imut inputs = list(1..=40)
+imut start = clock()
+imut serial = inputs.map(work)
+imut mid = clock()
+imut parallel = parallel_map(inputs, work)
+print(serial == parallel, cores(), "cores")
