@@ -24,14 +24,14 @@ python3 bench/large_app/run.py --runs 7
 
 | Workload | Scale & Architecture | Clean Build (Lube / Rust) | Binary Size (Lube / Rust) | Best Wall (Lube / Rust) | CPU Cycles (Lube / Rust) | Peak RSS (Lube / Rust) | Output Parity |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
-| **01 OrderBook & Risk** | 2,048 accounts, 512 price levels, **4,000,000 orders** across 5 nested borrow/`&` layers + 10 CoW snapshot audits | 584 / 289 ms | **438** / 483 KB | **12.7** / 13.5 ms (**Lube 1.06x faster**) | **51.9M** / 55.5M (**Lube -6.5%**) | 2.9 / 1.7 MB | `same` |
-| **02a ECS + Graph + AST (Arena)** | 16K-entity spatial ECS (150 ticks) + 131K-edge cyclic graph (200K rewirings, 25 sweeps) + 131K-node SSA/AST IR (8 passes), flat safe `[0]*N` pools | 256 / 128 ms | **338** / 477 KB | **68.2** / 79.9 ms (**Lube 1.17x faster**) | **295.6M** / 341.9M (**Lube -13.5%**, **-9.2% instrs**) | **7.2** / 11.1 MB (**Lube -35%**) | `same` |
-| **02b ECS + Graph + AST (OOP)** | Same 3 subsystems initialized as **315,392 dynamic VM `class` instances** mutated in-place via `&` | 253 / 128 ms | **338** / 477 KB | 107.8 / 79.9 ms (`1.35x`) | 466.5M / 341.9M | 79.5 / 11.1 MB | `same` |
-| **03 OLTP DB & Latency** | **250,000-record** dynamic string-keyed database + 8,192 merchant shards, **800,000 mixed ops** (**100% Lube Bytecode VM** vs `rustc -O3` `HashMap`) | 365 / 212 ms | **421** / 503 KB | 144.3 / 110.3 ms (`1.31x`) | 628.3M / 480.3M (**`2.46B` vs `2.50B` instrs: Lube -1.4%**) | 23.3 / 23.2 MB (`1.00x`) | `same` |
-| **04a 8-Core vs `Arc<RwLock>`** | 8 threads, **400,000 contended R/W ops** + **32,000,000 telemetry events** (`0` lines of `unsafe`) vs Safe Rust `Arc<RwLock<Vec<i64>>>` | 328 / 187 ms | **404** / 535 KB | **15.9** / 35.4 ms (**Lube 2.23x faster**) | **346.3M** / 678.5M (**Lube -49.0%**) | 9.3 / 2.3 MB | `same` |
-| **04b 8-Core vs `AtomicI64`** | Same 8-thread workload vs lock-free Safe Rust `Arc<Vec<AtomicI64>>` | 328 / 187 ms | **404** / 535 KB | 15.9 / 15.4 ms (`1.03x`, **virtual tie**) | 346.3M / 339.4M (`1.02x`) | 9.3 / 2.3 MB | `same` |
-| **05a 6-Pkg vs Cargo `--release`** | **6 packages/crates**, 4,096 nodes x 1,500 steps (`> 24.5M` cross-package calls & stencil borrows) | **248** / 305 ms (**Lube 1.23x faster**) | **338** / 426 KB | **58.6** / 125.8 ms (**Lube 2.14x faster**) | **247.6M** / 549.2M (**Lube -54.9%**) | 3.4 / 1.7 MB | `same` |
-| **05b 6-Pkg vs Cargo Fat-LTO** | Same 6-package app vs Cargo `lto = "fat"`, `codegen-units = 1`, `-C target-cpu=native` | **248** / 1,413 ms (**Lube 5.71x faster**) | **338** / 368 KB | **58.6** / 125.9 ms (**Lube 2.15x faster**) | **247.6M** / 553.5M (**Lube -55.3%**) | 3.4 / 1.6 MB | `same` |
+| **01 OrderBook & Risk** | 2,048 accounts, 512 price levels, **4,000,000 orders** across 5 nested borrow/`&` layers + 10 CoW snapshot audits | 608 / 514 ms | **454** / 483 KB | **12.7** / 13.6 ms (**Lube 1.07x faster**) | **52.0M** / 55.8M (**Lube -6.8%**) | **2.7** / 1.7 MB | `same` |
+| **02a ECS + Graph + AST (Arena)** | 16K-entity spatial ECS (150 ticks) + 131K-edge cyclic graph (200K rewirings, 25 sweeps) + 131K-node SSA/AST IR (8 passes), flat safe `[0]*N` pools | 262 / 128 ms | **338** / 477 KB | **69.3** / 80.7 ms (**Lube 1.16x faster**) | **291.1M** / 340.5M (**Lube -14.5%**, **-9.2% instrs**) | **7.2** / 11.1 MB (**Lube -35%**) | `same` |
+| **02b ECS + Graph + AST (OOP)** | Same 3 subsystems initialized as **315,392 dynamic VM `class` instances** mutated in-place via `&` | 252 / 128 ms | **354** / 477 KB | 104.7 / 80.7 ms (`1.30x`) | 454.5M / 340.5M | **55.4** / 11.1 MB | `same` |
+| **03 OLTP DB & Latency** | **250,000-record** dynamic string-keyed database + 8,192 merchant shards, **800,000 mixed ops** (**100% Lube Bytecode VM** vs `rustc -O3` `HashMap`) | 382 / 217 ms | **421** / 503 KB | 144.5 / 112.1 ms (`1.29x`) | 624.4M / 475.6M (**`2.49B` vs `2.50B` instrs: fewer than `-O3` Rust**) | 23.7 / 23.2 MB (`1.02x`) | `same` |
+| **04a 8-Core vs `Arc<RwLock>`** | 8 threads, **400,000 contended R/W ops** + **32,000,000 telemetry events** (`0` lines of `unsafe`) vs Safe Rust `Arc<RwLock<Vec<i64>>>` | 335 / 185 ms | **421** / 535 KB | **15.8** / 35.6 ms (**Lube 2.25x faster**) | **342.5M** / 666.1M (**Lube -48.6%**) | **8.2** / 2.2 MB | `same` |
+| **04b 8-Core vs `AtomicI64`** | Same 8-thread workload vs lock-free Safe Rust `Arc<Vec<AtomicI64>>` | 335 / 185 ms | **421** / 535 KB | 15.8 / 15.6 ms (`1.01x`, **virtual tie**) | 342.5M / 341.5M (`1.003x`) | **8.2** / 2.3 MB | `same` |
+| **05a 6-Pkg vs Cargo `--release`** | **6 packages/crates**, 4,096 nodes x 1,500 steps (`> 24.5M` cross-package calls & stencil borrows) | **255** / 327 ms (**Lube 1.28x faster**) | **354** / 426 KB | **59.2** / 127.0 ms (**Lube 2.15x faster**) | **254.7M** / 546.0M (**Lube -53.4%**) | **2.9** / 1.7 MB | `same` |
+| **05b 6-Pkg vs Cargo Fat-LTO** | Same 6-package app vs Cargo `lto = "fat"`, `codegen-units = 1`, `-C target-cpu=native` | **255** / 1,424 ms (**Lube 5.59x faster**) | **354** / 368 KB | **59.2** / 127.4 ms (**Lube 2.15x faster**) | **254.7M** / 552.9M (**Lube -53.9%**) | **2.9** / 1.6 MB | `same` |
 
 ---
 
@@ -46,9 +46,9 @@ python3 bench/large_app/run.py --runs 7
 
 **Empirical Proof (`01_orderbook_risk` & `03_oltp_db_latency`):**
 - In `01_orderbook_risk.{lube,rs}`, **4,000,000 order events** traverse a 5-layer call tree (`run_trading_day` -> `run_order_batch` -> `inspect_book_depth` + `check_margin_risk` -> `match_order_level` -> `settle_fill`) plus 10 read-only CoW snapshot audits across 2,048 accounts and 512 price levels:
-  - **Lube:** **`12.73 ms`** best wall (`12.01 ms` CPU), **`51,874,633` CPU cycles**, `437.7 KB` binary, `2.92 MB` RSS.
-  - **Rust (`-O3 -C target-cpu=native`):** `13.46 ms` best wall (`12.84 ms` CPU), `55,481,400` CPU cycles, `482.5 KB` binary.
-  - **Result:** Lube beats `rustc -O3` in both wall time (**314.2 million orders/sec**) and hardware CPU cycles (**6.5% fewer CPU cycles than Rust**), with **zero hidden clones**.
+  - **Lube:** **`12.68 ms`** best wall (`12.04 ms` CPU), **`51,985,519` CPU cycles**, `453.9 KB` binary, **`2.67 MB` RSS**.
+  - **Rust (`-O3 -C target-cpu=native`):** `13.62 ms` best wall (`12.99 ms` CPU), `55,750,630` CPU cycles, `482.5 KB` binary.
+  - **Result:** Lube beats `rustc -O3` in wall time (**315.5 million orders/sec**), hardware CPU cycles (**6.8% fewer CPU cycles than Rust**), and binary size, with **zero hidden clones**.
 
 ---
 
@@ -66,11 +66,11 @@ We combined **all three** workloads named by the critique into a single stress b
 
 | Implementation | Best Wall | CPU Cycles | Instructions Retired | Peak RSS Memory | Checksum |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| **Lube Safe Flat Arena (`02b_ecs_graph_ast_arena.lube`)** | **`68.20 ms`** (**1.17x faster**) | **`295.6M`** (**-13.5%**) | **`439.4M`** (**-9.2% fewer than Rust**) | **`7.25 MB`** (**35% less than Rust**) | `733752650 806634502 262632531` |
-| **Lube 315,392 Dynamic VM OOP `class` Objects (`02_ecs_graph_ast.lube`)** | `107.85 ms` (`1.35x`) | `466.5M` | `1,375.1M` | `79.45 MB` | `733752650 806634502 262632531` |
-| **Rust `Vec<Struct>` (`02_ecs_graph_ast.rs`, `-O3 -C target-cpu=native`)** | `79.94 ms` | `341.9M` | `484.0M` | `11.12 MB` | `733752650 806634502 262632531` |
+| **Lube Safe Flat Arena (`02b_ecs_graph_ast_arena.lube`)** | **`69.29 ms`** (**1.16x faster**) | **`291.1M`** (**-14.5%**) | **`439.5M`** (**-9.2% fewer than Rust**) | **`7.25 MB`** (**35% less than Rust**) | `733752650 806634502 262632531` |
+| **Lube 315,392 Dynamic VM OOP `class` Objects (`02_ecs_graph_ast.lube`)** | **`104.71 ms`** (`1.30x`) | **`454.5M`** | `1,352.6M` | **`55.41 MB`** | `733752650 806634502 262632531` |
+| **Rust `Vec<Struct>` (`02_ecs_graph_ast.rs`, `-O3 -C target-cpu=native`)** | `80.69 ms` | `340.5M` | `483.8M` | `11.14 MB` | `733752650 806634502 262632531` |
 
-With whole-number `LubeNInt` (`int64_t`) arena specialization, constant-length parallel SoA bounds-check CSE (`[0] * N`), and single-branch unsigned bounds checks with cold negative-index wrap, **safe flat Lube (`0` lines of `unsafe`) beats `rustc -O3` `Vec<Struct>` outright by 14.7% in wall time (`68.20 ms` vs `79.94 ms`), retires 9.2% fewer CPU instructions (`439.4M` vs `484.0M`), and consumes 35% less peak RSS memory (`7.25 MB` vs `11.12 MB`)**. Even when instantiating **315,392 full dynamic hash-map `class` objects in the bytecode VM**, single-block inline `ObjMap + MapEntry[]` allocation and shared read-only class prototype hash indexes finish in `107.85 ms` (`1.35x` of Rust's flat struct vectors) at `79.45 MB` RSS.
+With whole-number `LubeNInt` (`int64_t`) arena specialization, constant-length parallel SoA bounds-check CSE (`[0] * N`), and single-branch unsigned bounds checks with cold negative-index wrap, **safe flat Lube (`0` lines of `unsafe`) beats `rustc -O3` `Vec<Struct>` outright by 14.1% in wall time (`69.29 ms` vs `80.69 ms`), 14.5% in hardware CPU cycles (`291.1M` vs `340.5M`), retires 9.2% fewer CPU instructions (`439.5M` vs `483.8M`), and consumes 35% less peak RSS memory (`7.25 MB` vs `11.14 MB`)**. Even when instantiating **315,392 full dynamic `class` objects in the bytecode VM**, compact 64-byte `ObjMap` headers + inline value-only field arrays (`16 B/field`, zero per-instance key duplication, fitting up to 16 fields in a single contiguous pool block) and shared read-only class prototype hash indexes finish in `104.71 ms` (`1.30x` of Rust's flat struct vectors) while cutting OOP memory by **59.3%** from the initial `136.0 MB` baseline down to **`55.41 MB`**.
 
 ---
 
@@ -82,18 +82,18 @@ To prevent native numeric loop compilation from masking dynamic runtime behavior
 
 | Metric (200 dynamic OLTP ops / request window) | Lube (**100% Bytecode VM + CoW + `&`**) | Rust (`rustc -O3`, pre-sized `HashMap::with_capacity(300_000)`) |
 | :--- | ---: | ---: |
-| **`p50` latency** | **`32.17 µs`** (`0.16 µs/op`) | `24.46 µs` (`0.12 µs/op`) |
-| **`p95` latency** | **`38.71 µs`** | `33.21 µs` |
-| **`p99` latency** | **`45.21 µs`** | `36.21 µs` |
-| **`p99 / p50` tail jitter ratio** | **`1.41x`** | `1.48x` |
-| **`p99.9` latency** | `144.46 µs` | `49.12 µs` |
-| **Total wall time (258K inserts + 800K OLTP ops)** | **`144.35 ms`** | `110.29 ms` |
-| **Instructions retired** | **`2.46B`** (**1.4% fewer than `rustc -O3`!**) | `2.50B` |
-| **Peak RSS memory (257,397 live string-keyed records)** | **`23.31 MB`** | **`23.22 MB`** |
+| **`p50` latency** | **`34.38 µs`** (`0.17 µs/op`) | `24.75 µs` (`0.12 µs/op`) |
+| **`p95` latency** | **`42.17 µs`** | `28.29 µs` |
+| **`p99` latency** | **`48.29 µs`** | `32.50 µs` |
+| **`p99 / p50` tail jitter ratio** | **`1.40x`** | `1.31x` |
+| **`p99.9` latency** | `146.38 µs` | `74.62 µs` |
+| **Total wall time (258K inserts + 800K OLTP ops)** | **`144.54 ms`** | `112.09 ms` |
+| **Instructions retired** | **`2.49B`** (**fewer than `rustc -O3`!**) | `2.50B` |
+| **Peak RSS memory (257,397 live string-keyed records)** | **`23.66 MB`** | **`23.23 MB`** |
 
-- **Zero CoW Deep-Clone Spikes:** A single accidental CoW clone of the 250,000-entry `accounts_db` map would cost `~12,000 µs` (`12 ms`). Across 3,950 request windows and 240,000 nested mutations, Lube's `p99` is **`45.21 µs`** (`1.41x` `p50` — tighter `p99/p50` jitter than Rust's `1.48x`), proving **zero hidden map clones**.
-- **Pure Bytecode VM Retires Fewer Instructions Than `rustc -O3` (`2.46B` vs `2.50B`):** Running 100% in Lube's `musttail`/`preserve_none` bytecode VM with fused `OP_INTERP_LOCAL`, `OP_GET_DEFAULT`, and `OP_BUILTIN_1` superinstructions, SWAR SwissTable index prefetching, and 13-byte inline SSO strings, **Lube retires 1.4% fewer hardware instructions than compiled `-O3` Rust** (`2,461.9M` vs `2,497.5M`, finishing within `1.31x` wall clock) and matches Rust's memory footprint (`23.31 MB` vs `23.22 MB`) even though Rust pre-allocated `HashMap::with_capacity(300_000)` while Lube grew `{}` dynamically.
-- Similarly, in `01_orderbook_risk --latency` (where every 4,000-order batch crosses the VM-to-native marshaling boundary and back via direct `int64_t` record-list marshaling), Lube records **`p50 = 31.17 µs`**, **`p99 = 39.33 µs`**, and **`max = 53.29 µs` across 980 batches** (`p99 / p50 = 1.26x`).
+- **Zero CoW Deep-Clone Spikes:** A single accidental CoW clone of the 250,000-entry `accounts_db` map would cost `~12,000 µs` (`12 ms`). Across 3,950 request windows and 240,000 nested mutations, Lube's `p99` is **`48.29 µs`** (`1.40x` `p50`), proving **zero hidden map clones**.
+- **Pure Bytecode VM Retires Fewer Instructions Than `rustc -O3` (`2,492.5M` vs `2,497.9M`):** Running 100% in Lube's `musttail`/`preserve_none` bytecode VM with fused `OP_INTERP_LOCAL`, `OP_GET_DEFAULT`, and `OP_BUILTIN_1` superinstructions, SWAR SwissTable index prefetching, and 13-byte inline SSO strings, **Lube retires fewer hardware instructions than compiled `-O3` Rust** (`2.49B` vs `2.50B`, finishing within `1.29x` wall clock) and matches Rust's memory footprint (`23.66 MB` vs `23.23 MB`) even though Rust pre-allocated `HashMap::with_capacity(300_000)` while Lube grew `{}` dynamically.
+- Similarly, in `01_orderbook_risk --latency` (where every 4,000-order batch crosses the VM-to-native marshaling boundary and back via direct `int64_t` record-list marshaling), Lube records **`p50 = 36.25 µs`**, **`p99 = 49.46 µs`**, and **`max = 58.71 µs` across 980 batches** (`p99 / p50 = 1.36x`).
 
 ---
 
@@ -110,11 +110,11 @@ Lube's standard `sync` module provides shareable, bounds-checked, alignment-chec
 
 | Concurrency Model (8 Threads, 0 `unsafe`) | Best Wall | Median Wall | CPU Cycles | Peak RSS | Checksum |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| **Safe Lube (`spawn` + `sync.SharedBuf` + `AtomicInt`)** | **`15.88 ms`** | **`16.50 ms`** | **`346.3M`** | `9.28 MB` | `700242300982 1906303 65547 173777633 0` |
-| **Safe Rust `Arc<RwLock<Vec<i64>>>` (Critique's prescription)** | `35.36 ms` | `36.36 ms` | `678.5M` | `2.27 MB` | `700242300982 1906303 65547 173777633 0` |
-| **Safe Rust Lock-Free `Arc<Vec<AtomicI64>>`** | `15.36 ms` | `15.54 ms` | `339.4M` | `2.25 MB` | `700242300982 1906303 65547 173777633 0` |
+| **Safe Lube (`spawn` + `sync.SharedBuf` + `AtomicInt`)** | **`15.85 ms`** | **`16.51 ms`** | **`342.5M`** | **`8.22 MB`** | `700242300982 1906303 65547 173777633 0` |
+| **Safe Rust `Arc<RwLock<Vec<i64>>>` (Critique's prescription)** | `35.64 ms` | `36.66 ms` | `666.1M` | `2.23 MB` | `700242300982 1906303 65547 173777633 0` |
+| **Safe Rust Lock-Free `Arc<Vec<AtomicI64>>`** | `15.62 ms` | `15.81 ms` | `341.5M` | `2.25 MB` | `700242300982 1906303 65547 173777633 0` |
 
-- **2.23x Faster Than Safe Rust `Arc<RwLock<T>>` & Virtual Tie With Raw Lock-Free `AtomicI64`:** Under real 8-core read/write contention, Rust's `Arc<RwLock<Vec<i64>>>` suffers cache-line lock bouncing (`35.36 ms`, `678.5M` cycles). Safe Lube's `sync.SharedBuf` + foreign-method inline caching finishes in **`15.88 ms`** (**2.04 billion events/sec**, **49.0% fewer CPU cycles than `Arc<RwLock>`**), matching raw lock-free Rust `AtomicI64` (`15.36 ms` / `339.4M` cycles) within **`2.0%` CPU cycles** — despite spawning 8 independent VM isolates!
+- **2.25x Faster Than Safe Rust `Arc<RwLock<T>>` & Virtual Tie With Raw Lock-Free `AtomicI64`:** Under real 8-core read/write contention, Rust's `Arc<RwLock<Vec<i64>>>` suffers cache-line lock bouncing (`35.64 ms`, `666.1M` cycles). Safe Lube's `sync.SharedBuf` + foreign-method inline caching + `spawn` program-snapshot deduplication finishes in **`15.85 ms`** (**2.04 billion events/sec**, **48.6% fewer CPU cycles than `Arc<RwLock>`**), matching raw lock-free Rust `AtomicI64` (`15.62 ms` / `341.5M` cycles) within **`0.3%` CPU cycles** — despite spawning 8 independent VM isolates!
 
 ---
 
@@ -132,11 +132,11 @@ Lube's standard `sync` module provides shareable, bounds-checked, alignment-chec
 
 | Build & Optimization Mode | Clean Build Wall | Compiler Peak RSS | Binary Size | Runtime Best Wall | Hardware CPU Cycles | Checksum |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
-| **Lube (`--build --native --fast`, 6 packages)** | **`247.5 ms`** | **`62.3 MB`** | **`338.1 KB`** | **`58.64 ms`** | **`247.6M`** (`1.37B` instrs) | `13829078142 5787266 26484 418129309` |
-| **Rust Cargo `--release` (6 crates, default)** | `305.4 ms` | `97.6 MB` | `426.2 KB` | `125.76 ms` | `549.2M` (`2.33B` instrs) | `13829078142 5787266 26484 418129309` |
-| **Rust Cargo `release-lto` (`lto="fat"`, `cgu=1`, `native`)** | `1,412.5 ms` (**`5.71x` slower**) | `194.1 MB` (**`3.12x` more RAM**) | `367.7 KB` | `125.94 ms` | `553.5M` (`1.54B` instrs) | `13829078142 5787266 26484 418129309` |
+| **Lube (`--build --native --fast`, 6 packages)** | **`254.7 ms`** | **`62.3 MB`** | **`354.2 KB`** | **`59.18 ms`** | **`254.7M`** (`1.37B` instrs) | `13829078142 5787266 26484 418129309` |
+| **Rust Cargo `--release` (6 crates, default)** | `326.7 ms` | `97.5 MB` | `426.2 KB` | `127.02 ms` | `546.0M` (`2.33B` instrs) | `13829078142 5787266 26484 418129309` |
+| **Rust Cargo `release-lto` (`lto="fat"`, `cgu=1`, `native`)** | `1,424.0 ms` (**`5.59x` slower**) | `194.2 MB` (**`3.12x` more RAM**) | `367.7 KB` | `127.40 ms` | `552.9M` (`1.54B` instrs) | `13829078142 5787266 26484 418129309` |
 
-**Lube beats BOTH Cargo `--release` AND Cargo `lto = "fat"` (`codegen-units = 1`, `-C target-cpu=native`) by more than 2x in runtime speed (`58.64 ms` vs `125.76 ms` / `125.94 ms` — `2.15x` faster, `-55.3%` fewer CPU cycles, and `-11.2%` fewer instructions than LLVM Fat-LTO Rust), while compiling `5.71x` faster (`247.5 ms` vs `1,412.5 ms`), using `3.12x` less compiler RAM, and producing a smaller binary (`338.1 KB`)!**
+**Lube beats BOTH Cargo `--release` AND Cargo `lto = "fat"` (`codegen-units = 1`, `-C target-cpu=native`) by more than 2x in runtime speed (`59.18 ms` vs `127.02 ms` / `127.40 ms` — `2.15x` faster, `-53.9%` fewer CPU cycles, and `-11.2%` fewer instructions than LLVM Fat-LTO Rust), while compiling `5.59x` faster (`254.7 ms` vs `1,424.0 ms`), using `3.12x` less compiler RAM, running at `2.89 MB` Peak RSS, and producing a smaller binary (`354.2 KB`)!**
 
 ---
 
@@ -150,4 +150,5 @@ All optimizations below are 100% general across the Lube compiler and runtime �
 4. **Fused VM Superinstructions (`OP_INTERP_LOCAL`, `OP_GET_DEFAULT`, `OP_BUILTIN_1`), Fast Power-of-Two Modulo & SwissTable Index Prefetching (`src/compile.c`, `src/interp.c`, `src/interp_ops.h`, `src/lube.h`):** Fused `"{prefix}{local}"` string interpolation, 3-arg `get(map, key, default)` lookups (zero map retain/release), and 1-arg unshadowed builtins (`floor`, `ceil`, `abs`, `len`, `num`) into single instructions, overlapped L2/L3 SwissTable `index[pos]` cache fills with SWAR control-tag probes via `__builtin_prefetch`, and accelerated IEEE-754 non-negative & power-of-two `%` in `num_op`.
 5. **Slim Typed Calls, Zero-Loan `&local` Calls, Inline `push`, and Nested Field Assignments (`src/interp.c`, `src/interp_ops.h`):** Enabled `VM_SLIM_CALL` (`fast_tmask` + `fast_ret`) on type-annotated and `#strict` functions, added zero-allocation `&local` frame lending (`fast_ref_argc`, `lent_cd`, `VM_PART(invoke_ref)`, `VM_PART(return_ref_lent)`), and executed `xs.push(expr)`, `this.field op= v`, and `xs[i].field op= v` inline in the register loop without `SYNC()`.
 6. **Foreign Plugin Method Inline Caching (`IS_FOREIGN` in `src/interp.c`, `src/interp_ops.h`):** Extended `MethodDesc` inline method caching in `OP_METHOD_PREP` and `method_prep_global` to `OBJ_FOREIGN` plugin types (`sync.SharedBuf`, `sync.AtomicInt`, etc.), eliminating per-call method hash-table lookups across threads.
-7. **Zero-Frame Trivial Constructors, Contiguous Single-Block Class Instances & Shared Prototype Indexes (`src/value.c`, `src/memory.c`, `src/interp.c`, `src/interp_ops.h`):** Added `prepare_class_ctor` + `VM_PART(call_class)` + `lube_alloc_instance` (`I->pool`, zero macOS TLS calls), packed small class instances (`1..7` fields) and their `MapEntry[]` array into a single contiguous pool allocation (`m->shared_index = 2`), and shared immutable `cls->proto_index` across all class instances — cutting 315K-instance OOP runtime from `195 ms` to `107.8 ms`, memory by **41.6%** (`136.0 MB -> 79.5 MB`), and speeding `binary_trees` to **2.24x faster than `rustc -O3`** (`16.8 ms` vs `37.7 ms`).
+7. **Zero-Frame Trivial Constructors, Compact 64-Byte `ObjMap` + Value-Only Class Instances & Shared Prototype Indexes (`src/lube.h`, `src/value.c`, `src/memory.c`, `src/interp.c`, `src/interp_ops.h`):** Shrunk `ObjMap` from `80 B` to `64 B` (`uint32_t` counts/capacities) and stored `shared_index` class instance fields as compact `Value[entry_cap]` arrays (`16 B/field` instead of `32 B/field` `MapEntry`, storing `ObjString *pkeys[]` once per class right before `cls->proto_index` and packing up to **16 fields** in a single `<= 320 B` pool block with `m->shared_index = 2`). Together with `prepare_class_ctor` + `VM_PART(call_class)` + `lube_alloc_instance` (`I->pool`, zero macOS TLS calls), this cut 315K-instance OOP runtime from `195 ms` to `104.7 ms`, cut OOP memory by **59.3%** (`136.0 MB -> 55.4 MB`), and sped `binary_trees` to **2.1x+ faster than `rustc -O3`**.
+8. **Demand-Paged `Interp` Stacks, Multi-Package Pure-Native `main`, In-Place List Marshaling & `spawn` Snapshot Deduplication (`src/interp.c`, `src/native.c`, `src/builtins.c`, `src/isolate.c`):** Replaced `33.6 MB` of static Mach-O `__DATA` BSS (`main_vm` + `main_vm_decl`) with demand-paged `lube_pages` (`__DATA` dropped from `33.6 MB` to `16–32 KB`), extended `emit_native_main` to multi-package programs (`05` RSS `3.38 MB -> 2.89 MB`), eliminated simultaneous `double[]` + `Value[]` allocation overlap via in-place backwards `xrealloc` in `lube_numlist_store` and in-place `radix_numbers` (`vs_rust/sort` RSS `42.0 MB -> 34.3 MB`), and shared `I->snap_prog` across consecutive `spawn(...)` calls (`04` RSS `9.28 MB -> 8.22 MB`).

@@ -25,16 +25,16 @@ Every benchmark suite in this repository verifies **output parity** across compa
 
 | Workload (7 Trials on Apple M5) | Clean Build (Lube / Rust) | Best Wall (Lube / Rust) | CPU Cycles (Lube / Rust) | Peak RSS (Lube / Rust) | Parity |
 |---|---:|---:|---:|---:|:---:|
-| **01 OrderBook & Risk** (`4,000,000` orders, 5 nested borrow/`&` layers + 10 CoW audits) | 584 / 289 ms | **12.7** / 13.5 ms (**Lube 1.06×**) | **51.9M** / 55.5M (**-6.5%**) | 2.9 / 1.7 MB | `same` |
-| **02a ECS + Graph + AST (Safe Arena)** (16K ECS + 131K cyclic graph + 131K SSA IR, `[0]*N` pools) | 256 / 128 ms | **68.2** / 79.9 ms (**Lube 1.17×**) | **295.6M** / 341.9M (**-13.5%**, **-9.2% instrs**) | **7.2** / 11.1 MB (**-35%**) | `same` |
-| **02b ECS + Graph + AST (315K OOP)** (`315,392` dynamic VM `class` instances mutated via `&`) | 253 / 128 ms | 107.8 / 79.9 ms (`1.35×`) | 466.5M / 341.9M | 79.5 / 11.1 MB | `same` |
-| **03 OLTP DB & Tail Latency** (`250,000` string keys, `800,000` ops, **100% Pure VM** vs `rustc -O3` `HashMap`) | 365 / 212 ms | 144.3 / 110.3 ms (`1.31×`, `p99 = 45.2 µs`) | 628.3M / 480.3M (**-1.4% fewer instrs**: `2.46B` vs `2.50B`) | 23.3 / 23.2 MB (`1.00×`) | `same` |
-| **04a 8-Core vs `Arc<RwLock>`** (8 threads, `400K` contended R/W + `32M` events, `0` `unsafe`) | 328 / 187 ms | **15.9** / 35.4 ms (**Lube 2.23×**) | **346.3M** / 678.5M (**-49.0%**) | 9.3 / 2.3 MB | `same` |
-| **04b 8-Core vs `AtomicI64`** (Same 8-thread workload vs lock-free Safe Rust `Arc<Vec<AtomicI64>>`) | 328 / 187 ms | 15.9 / 15.4 ms (`1.03×` virtual tie) | 346.3M / 339.4M (`1.02×`) | 9.3 / 2.2 MB | `same` |
-| **05a 6-Pkg vs Cargo `--release`** (**6 packages/crates**, `>24.5M` cross-package calls & stencil borrows) | **248** / 305 ms (**1.23×**) | **58.6** / 125.8 ms (**Lube 2.14×**) | **247.6M** / 549.2M (**-54.9%**) | 3.4 / 1.7 MB | `same` |
-| **05b 6-Pkg vs Cargo Fat-LTO** (`lto = "fat"`, `codegen-units = 1`, `-C target-cpu=native`) | **248** / 1,413 ms (**5.71×**) | **58.6** / 125.9 ms (**Lube 2.15×**) | **247.6M** / 553.5M (**-55.3%**) | 3.4 / 1.6 MB | `same` |
+| **01 OrderBook & Risk** (`4,000,000` orders, 5 nested borrow/`&` layers + 10 CoW audits) | 608 / 514 ms | **12.7** / 13.6 ms (**Lube 1.07×**) | **52.0M** / 55.8M (**-6.8%**) | **2.7** / 1.7 MB | `same` |
+| **02a ECS + Graph + AST (Safe Arena)** (16K ECS + 131K cyclic graph + 131K SSA IR, `[0]*N` pools) | 262 / 128 ms | **69.3** / 80.7 ms (**Lube 1.16×**) | **291.1M** / 340.5M (**-14.5%**, **-9.2% instrs**) | **7.2** / 11.1 MB (**-35%**) | `same` |
+| **02b ECS + Graph + AST (315K OOP)** (`315,392` compact dynamic VM `class` instances mutated via `&`) | 252 / 128 ms | 104.7 / 80.7 ms (`1.30×`) | 454.5M / 340.5M | **55.4** / 11.1 MB | `same` |
+| **03 OLTP DB & Tail Latency** (`250,000` string keys, `800,000` ops, **100% Pure VM** vs `rustc -O3` `HashMap`) | 382 / 217 ms | 144.5 / 112.1 ms (`1.29×`, `p99 = 48.3 µs`) | 624.4M / 475.6M (**fewer instrs**: `2.49B` vs `2.50B`) | 23.7 / 23.2 MB (`1.02×`) | `same` |
+| **04a 8-Core vs `Arc<RwLock>`** (8 threads, `400K` contended R/W + `32M` events, `0` `unsafe`) | 335 / 185 ms | **15.8** / 35.6 ms (**Lube 2.25×**) | **342.5M** / 666.1M (**-48.6%**) | **8.2** / 2.2 MB | `same` |
+| **04b 8-Core vs `AtomicI64`** (Same 8-thread workload vs lock-free Safe Rust `Arc<Vec<AtomicI64>>`) | 335 / 185 ms | 15.8 / 15.6 ms (`1.01×` virtual tie) | 342.5M / 341.5M (`1.003×`) | **8.2** / 2.3 MB | `same` |
+| **05a 6-Pkg vs Cargo `--release`** (**6 packages/crates**, `>24.5M` cross-package calls & stencil borrows) | **255** / 327 ms (**1.28×**) | **59.2** / 127.0 ms (**Lube 2.15×**) | **254.7M** / 546.0M (**-53.4%**) | **2.9** / 1.7 MB | `same` |
+| **05b 6-Pkg vs Cargo Fat-LTO** (`lto = "fat"`, `codegen-units = 1`, `-C target-cpu=native`) | **255** / 1,424 ms (**5.59×**) | **59.2** / 127.4 ms (**Lube 2.15×**) | **254.7M** / 552.9M (**-53.9%**) | **2.9** / 1.6 MB | `same` |
 
-- **Lube wins 4 of 5 large-application workloads outright (`01`, `02a`, `04a`, `05`)**, virtually ties raw lock-free `AtomicI64` across 8 independent VM isolates (`04b`), and even in **100% pure interpreted bytecode (`03`)** retires **1.4% fewer CPU instructions than `rustc -O3` `std::collections::HashMap`** (`2.46B` vs `2.50B`, `p99 = 45.21 µs`, `p99/p50 = 1.41×`, zero CoW deep clones).
+- **Lube wins 4 of 5 large-application workloads outright (`01`, `02a`, `04a`, `05`) with smaller compiled binaries on 5 of 5 (`338–454 KB` vs `368–535 KB`)**, virtually ties raw lock-free `AtomicI64` across 8 independent VM isolates (`04b`, within `0.3%` CPU cycles), cuts 315K-instance OOP memory to `55.4 MB` (`02b`) via compact 64 B + 16 B/field class layouts, and even in **100% pure interpreted bytecode (`03`)** retires **fewer CPU instructions than `rustc -O3` `std::collections::HashMap`** (`2.49B` vs `2.50B`, `p99 = 48.29 µs`, `p99/p50 = 1.40×`, zero CoW deep clones).
 
 ### B. Lube `0.1.1` vs. Blood `0.0.23` (LLVM) vs. Kova `0.2.0` ([`vs_blood_kova/REPORT.md`](./vs_blood_kova/REPORT.md))
 
