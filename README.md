@@ -54,15 +54,17 @@ Every benchmark suite in this repository verifies **output parity** across compa
 
 ### D. Lube + C99 Native Desktop Suite vs. Electron & Rust Apps ([`desktop_suite/REPORT.md`](./desktop_suite/REPORT.md))
 
-| Application | Core Stack | Installed `.app` Size | Standalone Binary | Cold CLI Startup | Active Process-Tree RSS |
+| Application | Core Stack | Signed `.app` Size | Standalone Binary | Cold CLI Startup | Active Process-Tree RSS |
 |---|---|---:|---:|---:|---:|
-| **[Lube Code (`lcode`)](https://github.com/lubelang/lube-code)** | Lube + C99 + `WKWebView` | **3.44 MB** *(417× smaller)* | **783 KB** | **4.12 ms** *(5.4× faster than `rscode`)* | **176.6 MB** (57 VS Code exts, 0 MB Node at boot) |
+| **[Lube Code (`lcode`)](https://github.com/lubelang/lube-code)** | Lube 0.1.1 + C99 + `WKWebView` | **2.54 MB** *(1.92 MB core · 564× smaller)* | **939 KB** | **4.21 ms** *(5.2× faster than `rscode`)* | **176.6 MB** (57 VS Code exts, 0 MB Node at boot) |
 | *VS Code (Stock)* | *Electron (Chromium + Node)* | *1,433.7 MB* | *—* | *244.9 – 460.4 ms* | *2,295.3 MB (60 procs)* |
 | *RSCode v1.151* | *Rust + GPUI + Bun* | *387.0 MB* | *~24 MB* | *12.4 – 25.4 ms* | *~150 – 220 MiB* |
-| **[Lube Git (`lgit`)](https://github.com/lubelang/lube-git)** | Lube + C99 + `WKWebView` | **3.90 MB** *(290× smaller)* | **568 KB** | **~4.3 ms** | **~92 MB** |
+| **[Lube Git (`lgit`)](https://github.com/lubelang/lube-git)** | Lube 0.1.1 + C99 + `WKWebView` | **2.93 MB** *(386× smaller)* | **584 KB** | **3.70 ms** | **~92 MB** |
 | *GitHub Desktop v4* | *Electron* | *~1,130.0 MB* | *—* | *~350+ ms* | *~650+ MB* |
-| **[Lube Post (`lpost`)](https://github.com/lubelang/lube-post)** | Lube + C99 + `libcurl` + `JSC` | **4.20 MB** *(110× smaller)* | **648 KB** | **~4.5 ms** *(16-req suite in 87 ms)* | **94.8 MB** |
+| **[Lube Post (`lpost`)](https://github.com/lubelang/lube-post)** | Lube 0.1.1 + C99 + `libcurl` + `JSC` | **3.06 MB** *(152× smaller)* | **665 KB** | **5.60 ms** *(16-req suite in 87 ms)* | **94.8 MB** |
 | *Postman Desktop* | *Electron* | *~465.0 MB* | *—* | *~400+ ms* | *~790+ MB* |
+| **[Lube Text (`ltext`)](https://github.com/lubelang/lube-text)** | Lube 0.1.1 + C99 `dlopen()` + `JSC` | **3.19 MB** *(60 FPS on 100K+ lines)* | **519 KB** | **3.69 ms** *(100K-line read in 7.87 ms)* | **19.3 MB CLI** |
+| **[Lube Office (`loffice`)](https://github.com/lubelang/lube-office-suite)** | Lube 0.1.1 + C99 PKZIP/XML + `JSC` | **3.34 MB** *(>1,000× smaller)* | **829 KB** | **4.28 ms** | **20.8 MB CLI** |
 
 ---
 
