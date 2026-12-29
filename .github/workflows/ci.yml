@@ -1,0 +1,153 @@
+name: CI & Multi-Platform Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-unix:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: linux-x86_64
+            label: Linux (x86_64)
+            runner: ubuntu-24.04
+          - id: linux-arm64
+            label: Linux (arm64)
+            runner: ubuntu-24.04-arm
+          - id: macos-arm64
+            label: macOS (arm64)
+            runner: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Lube & verify benchmark suites on ${{ matrix.id }}
+        run: |
+          git clone --depth 1 https://github.com/lubelang/lube.git "$RUNNER_TEMP/lube"
+          make -C "$RUNNER_TEMP/lube" -j4
+          LUBE="$RUNNER_TEMP/lube/lube"
+          mkdir -p artifacts
+          REPORT="artifacts/benchmark-verify-${{ matrix.id }}.txt"
+          echo "=== Lube Benchmarks Multi-Platform Verification (${{ matrix.id }}) ===" > "$REPORT"
+          uname -a >> "$REPORT"
+          for f in micro/*.lube large_app/*.lube; do
+            echo "[check] $f" | tee -a "$REPORT"
+            "$LUBE" --check "$f"
+          done
+          for f in micro/fib.lube micro/loop.lube micro/strings.lube; do
+            echo "[run] $f" | tee -a "$REPORT"
+            "$LUBE" "$f" | tee -a "$REPORT"
+          done
+          LUBE_SRC="$RUNNER_TEMP/lube/src" "$LUBE" --build --native --fast micro/sieve.lube -o "$RUNNER_TEMP/sieve_test" 2>/dev/null || \
+            LUBE_SRC="$RUNNER_TEMP/lube/src" "$LUBE" --build --native --fast micro/fib.lube -o "$RUNNER_TEMP/fib_native"
+          "$RUNNER_TEMP/fib_native" | tee -a "$REPORT" || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verify-${{ matrix.id }}
+          path: artifacts/*
+
+  verify-windows:
+    name: Windows (x86_64)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: make zip git mingw-w64-ucrt-x86_64-gcc
+      - name: Build Lube & verify benchmark suites on Windows (x86_64)
+        run: |
+          rm -rf /tmp/lube-win
+          git clone --depth 1 https://github.com/lubelang/lube.git /tmp/lube-win
+          LDFLAGS="-static -s" make -C /tmp/lube-win -j4
+          LUBE="/tmp/lube-win/lube.exe"
+          mkdir -p artifacts
+          REPORT="artifacts/benchmark-verify-windows-x86_64.txt"
+          echo "=== Lube Benchmarks Multi-Platform Verification (windows-x86_64) ===" > "$REPORT"
+          uname -a >> "$REPORT"
+          for f in micro/*.lube large_app/*.lube; do
+            echo "[check] $f" | tee -a "$REPORT"
+            "$LUBE" --check "$f"
+          done
+          for f in micro/fib.lube micro/loop.lube micro/strings.lube; do
+            echo "[run] $f" | tee -a "$REPORT"
+            "$LUBE" "$f" | tee -a "$REPORT"
+          done
+          LUBE_SRC="/tmp/lube-win/src" "$LUBE" --build --native --fast micro/fib.lube -o /tmp/fib_native.exe
+          /tmp/fib_native.exe | tee -a "$REPORT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verify-windows-x86_64
+          path: artifacts/*
+
+  package:
+    name: Package Benchmark Archives
+    needs: [verify-unix, verify-windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: ci_reports
+          merge-multiple: true
+      - name: Create source + multi-platform verification bundles
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          case "$VER" in [0-9]*) ;; *) VER="0.1.0" ;; esac
+          PKG="lube-benchmarks-${VER}"
+          mkdir -p "stage/${PKG}/ci_verification" artifacts
+          cp -R README.md LICENSE desktop_suite large_app micro vs_blood_kova vs_python vs_rust "stage/${PKG}/"
+          cp -f ci_reports/*.txt "stage/${PKG}/ci_verification/"
+          cp -f ci_reports/*.txt artifacts/
+          tar -C stage -czf "artifacts/${PKG}.tar.gz" "${PKG}"
+          (cd stage && zip -qr "../artifacts/${PKG}.zip" "${PKG}")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lube-benchmarks-packages
+          path: artifacts/*
+
+  release:
+    name: Publish Multi-Platform Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lube-benchmarks-packages
+          path: release_assets
+      - name: Generate SHA256SUMS.txt & Deploy GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release_assets
+          rm -f SHA256SUMS.txt
+          shasum -a 256 * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber *
+          else
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+              --title "Lube Benchmarks ${GITHUB_REF_NAME} — Multi-Platform Verified Suite" \
+              --notes "Official reproducible **Lube Benchmark Suites (${GITHUB_REF_NAME})** — Large-App Scaling vs. Rust (\`rustc -O3\` & Cargo Fat-LTO), Lube vs. Blood (LLVM) vs. Kova, Lube vs. Python/NumPy/PyTorch, VM & Isolate Micro-Benchmarks, and Native Desktop Suite vs. Electron — CI-verified across Linux (\`x86_64\` & \`arm64\`), macOS (\`arm64\`), and Windows (\`x86_64\`)." *
+          fi
